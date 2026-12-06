@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+title: "Schaltwerk: a runnable language for molecular events"
+abstract: "Molecules are agents with sites; a rule says what happens when agents in given states, bound a given way, meet. The rules run as a token game on a population of individual molecules and each firing is drawn as the act it is. The rule is declared and what follows is computed: enabled firings, which agents are context, that a group moves rather than appears, and that groups are conserved — a phosphate from nothing is an error, not a drawing. No rates, by design."
+type: software
+authors:
+  - family-names: "Schwartz"
+    given-names: "Jeremy"
+    # orcid: "https://orcid.org/0000-0000-0000-0000"   # add if you have one
+license: MIT
+repository-code: "https://github.com/fndtnio/Schaltwerk"
+url: "https://fndtn.io"
+keywords:
+  - "dsl"
+  - "rule-based modeling"
+  - "systems biology"
+  - "molecular biology"
+  - "simulation"
+  - "visualization"
+  - "javascript"
+version: 0.1.0
+date-released: 2026-12-06

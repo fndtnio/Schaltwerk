@@ -1,0 +1,22 @@
+{
+  "title": "Schaltwerk: a runnable language for molecular events",
+  "description": "Molecules are agents with sites; a rule says what happens when agents in given states, bound a given way, meet. The rules run as a token game on a population of individual molecules and each firing is drawn as the act it is. The rule is declared and what follows is computed: enabled firings, which agents are context, that a group moves rather than appears, and that groups are conserved — a phosphate from nothing is an error, not a drawing. No rates, by design.",
+  "upload_type": "software",
+  "license": "mit",
+  "creators": [
+    {
+      "name": "Schwartz, Jeremy",
+      "affiliation": "fndtn"
+    }
+  ],
+  "keywords": [
+    "dsl",
+    "rule-based modeling",
+    "systems biology",
+    "molecular biology",
+    "simulation",
+    "visualization",
+    "javascript"
+  ],
+  "access_right": "open"
+}
