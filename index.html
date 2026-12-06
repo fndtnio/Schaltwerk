@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schaltwerk — molecular events, drawn</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,500&family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #f7f2e6; --paper-deep: #efe7d3; --card: #fbf8ef;
+    --ink: #22304a; --ink-soft: rgba(34,48,74,0.55); --ink-faint: rgba(34,48,74,0.18);
+    --group: #c8442a; --plain: #2a8a8c; --hot: #c9a227;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; }
+  body { background: var(--paper); color: var(--ink); font-family: 'IBM Plex Mono', monospace; font-size: 13px;
+         display: flex; flex-direction: column; padding: 16px; gap: 12px; }
+  header { display: flex; align-items: baseline; gap: 12px; border-bottom: 2px solid var(--ink); padding-bottom: 8px; flex: none; flex-wrap: wrap; }
+  h1 { font-family: 'Fraunces', serif; font-weight: 600; font-style: italic; font-size: 21px; }
+  h1 .fig { font-family: 'IBM Plex Mono', monospace; font-style: normal; font-weight: 500; margin-right: 10px; }
+  header .sub { font-size: 12px; color: var(--ink-soft); }
+  .workspace { flex: 1; display: grid; grid-template-columns: minmax(300px, 5fr) minmax(360px, 7fr); gap: 16px; min-height: 0; }
+  .col { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  .panel-label { display: flex; justify-content: space-between; align-items: center; font-size: 9px; letter-spacing: 0.2em;
+                 text-transform: uppercase; color: var(--ink-soft); flex: none; gap: 8px; flex-wrap: wrap; }
+  .panel-label .hint { letter-spacing: 0; text-transform: none; font-style: italic; font-family: 'Fraunces', serif; font-size: 12px; }
+  .panel-label .fold { cursor: pointer; user-select: none; border: none; background: none; box-shadow: none; padding: 0 4px; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-soft); font-family: 'IBM Plex Mono', monospace; }
+  .panel-label .fold:hover { color: var(--ink); background: none; }
+  .panel-label .fold:active { transform: none; }
+  .panel-label .fold::before { content: "▾ "; }
+  .folded .panel-label .fold::before { content: "▸ "; }
+  .folded > .pane, .folded > #info { display: none; }
+  .folded .panel-label .hint { display: none; }
+  .lower.folded-all { gap: 4px; }
+  textarea { flex: 1; min-height: 160px; resize: none; padding: 12px; background: var(--card); border: 2px solid var(--ink);
+             box-shadow: 3px 3px 0 rgba(34,48,74,0.18); color: var(--ink); font-family: 'IBM Plex Mono', monospace; font-size: 12.5px; line-height: 1.5; outline: none; }
+  button, select { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 500; padding: 7px 12px; border: 2px solid var(--ink);
+                   background: var(--paper); color: var(--ink); cursor: pointer; box-shadow: 3px 3px 0 var(--ink); }
+  button:hover, select:hover { background: var(--paper-deep); }
+  button:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); }
+  button:disabled { opacity: 0.4; cursor: default; box-shadow: 3px 3px 0 var(--ink); transform: none; }
+  .tiny { font-size: 10px; padding: 6px 9px; box-shadow: 2px 2px 0 var(--ink); }
+  select { -webkit-appearance: none; appearance: none; padding-right: 26px;
+           background-image: linear-gradient(45deg, transparent 50%, var(--ink) 50%), linear-gradient(135deg, var(--ink) 50%, transparent 50%);
+           background-position: calc(100% - 13px) 50%, calc(100% - 8px) 50%; background-size: 5px 5px; background-repeat: no-repeat; }
+  .examples { display: flex; gap: 6px; align-items: center; }
+  #report { flex: none; max-height: 120px; overflow: auto; padding: 8px 10px; background: var(--card); border: 2px solid var(--ink);
+            box-shadow: 3px 3px 0 rgba(34,48,74,0.18); font-size: 11.5px; line-height: 1.5; }
+  #report .ok { color: var(--plain); }
+  #report .err { color: var(--group); }
+  #report .ln { color: var(--ink-soft); }
+  .stage-wrap { flex: 1; min-height: 260px; position: relative; border: 2px solid var(--ink); box-shadow: 3px 3px 0 rgba(34,48,74,0.18); background: var(--card); overflow: hidden; }
+  svg { width: 100%; height: 100%; display: block; }
+  .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; flex: none; }
+  .controls .census { font-size: 11px; color: var(--ink-soft); margin-left: auto; }
+  .lower { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: none; }
+  .pane { background: var(--card); border: 2px solid var(--ink); box-shadow: 3px 3px 0 rgba(34,48,74,0.18); padding: 8px 10px; max-height: 160px; overflow: auto; font-size: 11.5px; line-height: 1.55; }
+  .pane .empty { color: var(--ink-soft); font-style: italic; font-family: 'Fraunces', serif; font-size: 12px; }
+  .firing { display: block; width: 100%; text-align: left; margin: 3px 0; padding: 4px 8px; font-size: 11px; box-shadow: 2px 2px 0 var(--ink); }
+  .firing b { color: var(--group); }
+  .firing .pool i { color: var(--ink-soft); font-family: 'Fraunces', serif; font-size: 11px; }
+  .firing .ways { float: right; color: var(--ink-soft); font-size: 10px; }
+  .trace li { list-style: none; margin: 2px 0; }
+  .trace .n { color: var(--ink-soft); }
+  .trace .how { color: var(--ink-soft); font-style: italic; font-family: 'Fraunces', serif; }
+  #factors pre { margin: 6px 0 0; padding: 8px; background: var(--paper); border: 1px solid var(--ink-faint); font-size: 10.5px; line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+  #factors .count { font-weight: 500; }
+  #factors .count b { color: var(--plain); }
+  #switch .row { display: grid; grid-template-columns: 54px 1fr; gap: 10px; margin: 3px 0; align-items: baseline; }
+  #switch .q { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-soft); padding-top: 2px; }
+  #switch .hole { color: var(--group); font-style: italic; font-family: 'Fraunces', serif; }
+  #switch .fault b { color: var(--group); }
+  #switch .now { color: var(--group); font-weight: 500; }
+  #switch .quiet { color: var(--ink-soft); }
+  .role { display: inline-block; font-size: 8px; letter-spacing: 0.12em; text-transform: uppercase; padding: 0 5px; border: 1.5px solid var(--ink-soft); border-radius: 3px; color: var(--ink-soft); margin-left: 6px; vertical-align: 1px; }
+  .role.fault { border-color: var(--group); color: var(--group); }
+  #info { flex: none; max-height: 150px; overflow: auto; font-size: 11.5px; line-height: 1.6; background: var(--card); border: 2px solid var(--ink); box-shadow: 3px 3px 0 rgba(34,48,74,0.18); padding: 8px 10px; }
+  .badge { display: inline-block; font-size: 9px; letter-spacing: 0.12em; text-transform: uppercase; padding: 1px 6px; border: 1.5px solid var(--ink); border-radius: 3px; margin-right: 6px; vertical-align: 1px; }
+  .badge.declared { background: var(--paper-deep); }
+  .badge.computed { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+  .rule-line { margin: 3px 0; }
+  .spec-doc { padding: 12px 14px; background: var(--card); border: 2px solid var(--ink); box-shadow: 3px 3px 0 rgba(34,48,74,0.18); overflow: auto; flex: 1; font-size: 12px; line-height: 1.55; }
+  .spec-doc h2 { font-family: 'Fraunces', serif; font-style: italic; font-weight: 600; font-size: 17px; margin-bottom: 6px; }
+  .spec-doc h3 { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-soft); margin: 12px 0 4px; }
+  .spec-doc dl { display: grid; grid-template-columns: max-content 1fr; gap: 3px 12px; }
+  .spec-doc dt { font-weight: 500; white-space: nowrap; }
+  .spec-doc pre { background: var(--paper); border: 1px solid var(--ink-faint); padding: 8px; margin: 6px 0; white-space: pre-wrap; }
+  .spec-doc ul { padding-left: 18px; }
+  body[data-editor="0"] .workspace { grid-template-columns: 1fr; }
+  body[data-editor="0"] .col.left, body[data-info="0"] .foldable[data-fold="rules"] { display: none; }
+  @media (max-width: 820px) { .workspace { grid-template-columns: 1fr; } .lower { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="fig">Schaltwerk v0.12</span>molecular events, drawn</h1>
+  <div class="sub">molecules are agents with sites; a rule says what happens when they meet — and who has to be bound to whom. no rates — a token game.</div>
+</header>
+<div class="workspace">
+  <div class="col left">
+    <div class="panel-label">
+      <span>Source</span>
+      <span class="examples">
+        <select class="tiny" id="exampleSel" title="the rungs">
+          <option value="kinase">1 · a kinase moves a phosphate</option>
+          <option value="epo-receptor">2 · bonds · the EPO receptor dimer</option>
+          <option value="jak2-brake">3 · the brake and the gate · JAK2 + EPO</option>
+          <option value="jak2-v617f">3 · V617F · the same rulebook, one letter</option>
+          <option value="jak2-stat5">4 · downstream · STAT5 reads the phosphate</option>
+          <option value="jak2-off">5 · the off switch · SHP-1 strips the kinase</option>
+          <option value="jak2-sequence">6 · from sequence · sites read from UniProt</option>
+          <option value="pfcp">6 · PFCP · a receptor with no off switch</option>
+          <option value="jak2-loop">8 · the loop · the signal makes what stops it</option>
+          <option value="jak2-turnover">9 · turnover · the kinase is destroyed</option>
+          <option value="transcription">10 · transcription · a polymerase reads a gene</option>
+        </select>
+        <button class="tiny" id="specBtn" title="language reference">spec</button>
+      </span>
+    </div>
+    <textarea id="editor" spellcheck="false" autocomplete="off"></textarea>
+    <div id="spec" hidden class="spec-doc">
+      <h2>Schaltwerk — language reference (rungs 1–10b)</h2>
+      <p>A molecule is an <b>agent</b> with <b>sites</b>; a site has a <b>state</b> or holds a <b>bond</b>. A <b>rule</b> is
+        <b>declared</b>: who must meet, in what states, bound how, and what they become. From it the tool <b>computes</b>
+        what follows — which firings are enabled (the match reaches through bonds), which agents are context, which
+        group moves where, and that groups are conserved.</p>
+      <h3>Declare</h3>
+      <dl>
+        <dt>agent kinase</dt><dd>an agent with no sites</dd>
+        <dt>agent substrate : Y{-, P}</dt><dd>a site <code>Y</code> whose states are bare (<code>-</code>) or <code>P</code>; the first listed is the default. A site that can be bare is a <b>group</b> site — its other states are groups, and groups are conserved.</dd>
+        <dt>agent ATP : alpha{P}, beta{P}, gamma{P, -}</dt><dd>several sites; a one-state site is a constant</dd>
+        <dt>agent JAK2 : rec[EpoR.jak]</dt><dd>a <b>link</b> site: square brackets name which sites it may bind. Declare it from both ends (EpoR's <code>jak[JAK2.rec]</code>). Bare by default; holds one bond.</dd>
+        <dt>agent EpoR : Y368{-, P}<br>agent EpoR : Y368[STAT5.sh2], jak[JAK2.rec]</dt><dd>an agent may be declared in <b>parts</b>: a second line adds sites, and a state site from one line plus a grip from another become a dual site. This is how a block generated by Strangschrift (sites read from the real sequence) is completed by the model.</dd>
+        <dt>agent EpoR : Y368{-, P}[STAT5.sh2]</dt><dd>a <b>dual</b> site: a group that can be gripped (a phosphotyrosine and the SH2 that holds it). In a rule <code>Y343=P:1</code> is "phosphorylated, gripped as 1", <code>Y343=P:-</code> "phosphorylated, free". The law, checked: <b>no group, no grip</b> — strip it and you must break the grip in the same rule.</dd>
+        <dt>rule p : A(s=x) + B(t=-) -> A(s=-) + B(t=x)</dt><dd>the same agents, same order, on both sides; states change, bare link sites bind. A site set on the right must be constrained on the left.</dd>
+        <dt>rule dock : JAK2(rec=-) + EpoR(jak=-) -> JAK2(rec=1) + EpoR(jak=1)</dt><dd>the same number on two link sites is one bond. On the left a label <i>requires</i> the bond, so a pattern can reach across molecules: <code>JAK2(rec=1) + EpoR(jak=1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3)</code> is "the JAK2 on the receptor paired with mine".</dd>
+        <dt>EpoR(epo=bound)</dt><dd>a link site that is bound to <i>something</i>, partner unnamed — "my receptor has EPO on it" without caring which face. Left side only; it cannot be set.</dd>
+        <dt>rule express : A + B -> A + B + C</dt><dd><b>creation</b>: the right side lists more agents than the left; the extras are made. Born unbound, born bare (no group from nothing), numbered on from the last of their kind. Destroying an agent is not in the language yet.</dd>
+        <dt>strand gene = dna TACCGT…<br>strand transcript = rna</dt><dd>a <b>strand</b> is an agent that carries letters (paste them from a Strangschrift export). With no letters it is a strand type a rule creates empty and writes.</dd>
+        <dt>agent pol : on&lt;gene&gt;, out&lt;transcript&gt;</dt><dd>a <b>cursor</b> site holds a position on a strand of that type. Left side asks: <code>on=-</code>, <code>on=T</code> (the letter under me), <code>on=end</code>. Right side acts: <code>on=@1</code> attach at the first letter, <code>on=+1</code> step, <code>out=+A</code> write A at the end, <code>on=-</code> let go.</dd>
+        <dt>rule degrade : A(x=1) + B(y=1, g=P) + water(p=-) -> A(x=-) + -B + water(p=P)</dt><dd><b>destruction</b>: <code>-B</code> in B's position means B is gone. Nothing leaves the census: every bond of a destroyed agent is shown bare or broken in the rule, and every group it carries is moved to a site that stays.</dd>
+        <dt>switch brake = holds JAK2.jh2=braked, on release, off off, does transphos, fault V617F breaks holds</dt><dd>a signalling switch as five answers — declared. The core checks that <code>on</code> moves the held site, <code>does</code> asks for it to have moved, <code>off</code> undoes what <code>does</code> did, and the fault moves it with less than <code>on</code> needs. A role left out is a hole, listed.</dd>
+        <dt>factor STAT5pair = STAT5(Y694=P, dim=1) + STAT5(Y694=P, dim=1)</dt><dd>a named complex — declared. How many the mix holds is computed, each distinct set of molecules once. <code>schaltwerk-strang.js</code> exports it as a Strangschrift <code>present</code> line.</dd>
+        <dt>rule leave : A(x=1) + B(y=1) -> A(x=-) + B(y=-)</dt><dd>breaking a bond: the label on the left, both ends bare on the right. The validator insists both ends are let go.</dd>
+        <dt>&nbsp;&nbsp;-> …</dt><dd>a line starting with <code>-></code> continues the rule above it</dd>
+        <dt>mix : kinase * 1, ATP * 3, substrate(Y=-) * 2</dt><dd>the starting population; unmentioned sites take their default</dd>
+      </dl>
+      <h3>The game</h3>
+      <ul>
+        <li>A <b>firing</b> is one rule matched onto distinct instances. Every enabled firing is listed; pick one, or press <i>step</i> for a random one — the trace says which.</li>
+        <li>No rates. Enabled or not is all the language claims.</li>
+        <li>Molecules of one kind, in one state, bound to nothing are a <b>pool</b>: drawn as one stack with a count, and a firing that could use any of them is listed once with how many ways it can happen. A choice among identical things is not a choice; the trace still names the molecule used.</li>
+        <li>Not yet in the language: moving a bond in one step; strands with sites; the nucleotides a written letter comes from (rung 10c). Each waits for the example that forces it.</li>
+        <li><code>#</code> starts a comment to the end of the line.</li>
+      </ul>
+    </div>
+    <div class="panel-label"><span>Validator</span><span class="hint">parses as you type</span></div>
+    <div id="report"></div>
+  </div>
+  <div class="col">
+    <div class="panel-label"><span>The mix</span><span class="hint">every card is one molecule; sites along its edge</span></div>
+    <div class="stage-wrap"><svg id="stage"></svg></div>
+    <div class="controls">
+      <button id="stepBtn" title="fire one enabled firing, chosen at random">step ▸</button>
+      <button id="resetBtn" class="tiny">reset</button>
+      <span class="census" id="census"></span>
+    </div>
+    <div class="lower">
+      <div class="foldable" data-fold="firings">
+        <div class="panel-label"><button class="fold">Enabled firings</button><span class="hint" id="enabledCount"></span></div>
+        <div class="pane" id="firings"></div>
+      </div>
+      <div class="foldable" data-fold="trace">
+        <div class="panel-label"><button class="fold">Trace</button><span class="hint">what fired, in order</span></div>
+        <div class="pane trace" id="trace"></div>
+      </div>
+    </div>
+    <div class="foldable" data-fold="switch" id="switchBox" hidden>
+      <div class="panel-label"><button class="fold">Switch</button><span class="hint">five questions — the roles are declared, that each rule can play its role is computed, an unanswered one is a hole</span></div>
+      <div id="switch" class="pane"></div>
+    </div>
+    <div class="foldable" data-fold="factors" id="factorsBox" hidden>
+      <div class="panel-label"><button class="fold">Factors</button><span class="hint" id="factorsHint">named complexes, counted from the mix — exported for Strangschrift as text</span></div>
+      <div id="factors" class="pane"></div>
+    </div>
+    <div class="foldable" data-fold="rules">
+      <div class="panel-label"><button class="fold">Rules</button><span class="hint">declared, and what is computed from each</span></div>
+      <div id="info"></div>
+    </div>
+  </div>
+</div>
+<script src="schaltwerk.js"></script>
+<script src="schaltwerk-render.js"></script>
+<script src="schaltwerk-strang.js"></script>
+<script>
+(function () {
+  const S = window.Schaltwerk, R = window.SchaltwerkRender;
+  const $ = id => document.getElementById(id);
+  const params = new URLSearchParams(location.search);
+  if (params.get("editor") === "0") document.body.dataset.editor = "0";
+  if (params.get("info") === "0") document.body.dataset.info = "0";
+
+  const DEFAULT_SRC = `# a kinase phosphorylates a substrate — the first rung
+agent kinase
+agent substrate : Y{-, P}
+agent ATP : alpha{P}, beta{P}, gamma{P, -}
+
+rule phosphorylate : kinase + ATP(gamma=P) + substrate(Y=-) -> kinase + ATP(gamma=-) + substrate(Y=P)
+
+mix : kinase * 1, ATP * 3, substrate * 2
+`;
+
+  const view = R.createView({ svg: $("stage") });
+  let model = null, state = null, busy = false, lastSrc = null;
+  const esc = s => String(s).replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+
+  function parse() {
+    const src = $("editor").value;
+    if (src === lastSrc) return;
+    lastSrc = src;
+    model = S.parseModel(src);
+    state = S.initialState(model);
+    const rep = $("report");
+    rep.innerHTML = model.errors.length
+      ? model.errors.map(e => `<div class="err"><span class="ln">line ${e.line}</span> · ${esc(e.message)}</div>`).join("")
+      : `<div class="ok">✓ ${model.agents.filter(a => a.kind !== "strand").length} agent${model.agents.filter(a => a.kind !== "strand").length === 1 ? "" : "s"}${model.agents.some(a => a.kind === "strand") ? `, ${model.agents.filter(a => a.kind === "strand").length} strand${model.agents.filter(a => a.kind === "strand").length === 1 ? "" : "s"}` : ""}, ${model.rules.length} rule${model.rules.length === 1 ? "" : "s"}, ${state.instances.length} molecule${state.instances.length === 1 ? "" : "s"} in the mix</div>`;
+    if (model.errors.length) { $("firings").innerHTML = ""; }
+    refresh();
+  }
+
+  function refresh() {
+    view.render(model, state);
+    // rung 10a: firings that differ only in WHICH interchangeable molecule they use are one entry
+    const concrete = S.enabled(model, state);
+    const en = S.enabledPooled(model, state);
+    $("enabledCount").textContent = en.length
+      ? `${en.length} possible next event${en.length === 1 ? "" : "s"}${concrete.length !== en.length ? ` · ${concrete.length} ways` : ""}`
+      : (state.instances.length ? "nothing can fire" : "");
+    const part = p => p.id ? esc(p.id) : `<span class="pool">${esc(p.pool)} <i>any of ${p.size}</i></span>`;
+    // rung 10s: which role each rule plays in a declared switch, as a badge
+    const sws = S.switchReport(model, state);
+    const roleOf = {}; for (const w of sws) Object.assign(roleOf, w.roleOf);
+    const roleBadge = name => roleOf[name] ? `<span class="role ${roleOf[name]}">${roleOf[name]}</span>` : "";
+    $("firings").innerHTML = en.length
+      ? en.map((f, i) => `<button class="firing" data-i="${i}" ${busy ? "disabled" : ""}><b>${esc(f.rule)}</b>${roleBadge(f.rule)} : ${f.parts.map(part).join(" + ")}${f.ways > 1 ? ` <span class="ways">×${f.ways}</span>` : ""}</button>`).join("")
+      : `<div class="empty">${state.instances.length ? "no rule matches the mix as it stands." : "declare a mix."}</div>`;
+    $("firings").querySelectorAll(".firing").forEach(b => b.addEventListener("click", () => fireOne(en[+b.dataset.i], "chosen")));
+    $("stepBtn").disabled = busy || !en.length;
+    $("trace").innerHTML = state.trace.length
+      ? "<ul>" + state.trace.map(t => `<li><span class="n">${t.step}.</span> ${esc(t.rule)} — ${t.events.map(S.describeEvent).map(esc).join("; ")} <span class="how">(${t.how})</span></li>`).join("") + "</ul>"
+      : `<div class="empty">nothing has fired yet.</div>`;
+    const census = S.groupCensus(model, state);
+    const keys = Object.keys(census);
+    $("switchBox").hidden = !sws.length;
+    if (sws.length) {
+      const ruleText = r => { const x = model.rules.find(q => q.name === r); return x ? `<b>${esc(r)}</b> <span class="quiet">${esc(x.lhs.map(pat).join(" + "))}</span>` : esc(r); };
+      $("switch").innerHTML = sws.map(w => {
+        const H = w.holds;
+        const rows = [];
+        rows.push(`<div class="row"><span class="q">holds</span><span>${esc(H.agent)}.${esc(H.site)} = <b>${esc(H.state)}</b> <span class="quiet">— held in ${w.held} of ${w.held + w.open} ${esc(H.agent)} now</span></span></div>`);
+        rows.push(`<div class="row"><span class="q">on</span><span>${w.on ? ruleText(w.on.rule) + (w.onEnabled ? ` <span class="now">· can fire now</span>` : "") : `<span class="hole">not in this file — what turns it on is a hole here</span>`}</span></div>`);
+        rows.push(`<div class="row"><span class="q">off</span><span>${w.off ? ruleText(w.off.rule) : `<span class="hole">not in this file — what turns it off is a hole here</span>`}</span></div>`);
+        rows.push(`<div class="row"><span class="q">does</span><span>${w.does ? ruleText(w.does.rule) : `<span class="hole">not in this file — what it does while on is a hole here</span>`}</span></div>`);
+        rows.push(`<div class="row fault"><span class="q">fault</span><span>${w.fault ? `${ruleText(w.fault.rule)} breaks <b>${esc(w.fault.breaks)}</b> — ${w.faultEnabled ? `<span class="now">enabled now: the brake lets go with nothing else present</span>` : `<span class="quiet">not enabled in this mix (no molecule carries the fault)</span>`}` : `<span class="quiet">none declared — the healthy circuit</span>`}</span></div>`);
+        return `<div class="count">switch <b>${esc(w.name)}</b></div>` + rows.join("");
+      }).join("");
+    }
+    // rung 7: factors — the live count, and the exact text Strangschrift receives
+    const fx = S.factors(model, state);
+    $("factorsBox").hidden = !fx.length;
+    if (fx.length) {
+      $("factors").innerHTML = fx.map(f => `<div class="count">${esc(f.name)} × <b>${f.count}</b>${f.count ? ` <span class="how">(${esc(f.sets.map(x => x.join("+")).join("; "))})</span>` : ""}</div>`).join("")
+        + `<pre>${esc(window.SchaltwerkStrang.toStrang(model, state, { source: ($("exampleSel").value || "model") + ".schalt" }))}</pre>`;
+    }
+    const nb = S.bonds(model, state).length;
+    $("census").textContent = (state.step ? `step ${state.step} · ` : "") + (keys.length ? keys.map(k => `${k} × ${census[k]}`).join(" · ") + " (conserved)" : "") + (nb ? ` · ${nb} bond${nb === 1 ? "" : "s"}` : "");
+    $("info").innerHTML = model.rules.length
+      ? model.rules.map(r => `<div class="rule-line"><span class="badge declared">declared</span><b>${esc(r.name)}</b>${roleBadge(r.name)} : ${esc(r.lhs.map(pat).join(" + "))} → ${esc(r.rhs.map(pat).join(" + "))}</div>`
+          + `<div class="rule-line"><span class="badge computed">computed</span>` + [
+              ...r.transfers.map(t => `${esc(t.group)} moves ${esc(t.from.agent)}.${esc(t.from.site)} → ${esc(t.to.agent)}.${esc(t.to.site)}`),
+              ...r.sets.map(c => `${esc(c.agent)}.${esc(c.site)}: ${esc(c.from)} → ${esc(c.to)}`),
+              ...r.binds.map(b => `bond ${esc(b.a.agent)}.${esc(b.a.site)} — ${esc(b.b.agent)}.${esc(b.b.site)}`),
+              ...r.unbinds.map(b => `break ${esc(b.a.agent)}.${esc(b.a.site)} — ${esc(b.b.agent)}.${esc(b.b.site)}`),
+              ...r.creates.map(c => `new ${esc(c.agent)}`),
+              ...r.destroys.map(d => `${esc(d.agent)} gone`),
+              ...r.moves.map(mv => mv.effect === "attach" ? `${esc(mv.agent)}.${esc(mv.site)} takes hold of ${esc(mv.strand)} at 1` : mv.effect === "advance" ? `${esc(mv.agent)}.${esc(mv.site)} steps on` : mv.effect === "write" ? `${esc(mv.agent)}.${esc(mv.site)} writes ${esc(mv.letter)}` : `${esc(mv.agent)}.${esc(mv.site)} lets go`),
+              ...(r.context.length ? [`context: ${r.context.map(c => esc(c.agent)).join(", ")} (needed, unchanged)`] : []),
+              ...(r.transfers.length ? ["groups conserved"] : []),
+            ].join(" · ") + `</div>`).join("")
+      : `<span class="badge declared">declared</span>no rule yet — a rule says what happens when agents meet.`;
+  }
+  const cursorText = c => c.kind === "free" ? "-" : c.kind === "end" ? "end" : c.kind === "base" ? c.letter : c.kind === "attach" ? "@1" : c.kind === "advance" ? "+1" : "+" + c.letter;
+  const pat = p => { if (p.destroyed) return "-" + p.agent; const kv = [...Object.entries(p.sites), ...Object.entries(p.bonds), ...Object.entries(p.cursors || {}).map(([k, c]) => [k, cursorText(c)])]; return p.agent + (kv.length ? "(" + kv.map(([k, v]) => k + "=" + v).join(", ") + ")" : ""); };
+
+  function fireOne(f, how) {
+    if (busy || !f) return;
+    busy = true; refresh();
+    const r = S.fire(model, state, f, how);
+    view.animate(model, r.state, r.events, () => { state = r.state; busy = false; refresh(); }, state);
+  }
+
+  // step: uniform over the concrete firings (the matchings), not the folded entries — the trace says it was random
+  $("stepBtn").addEventListener("click", () => { const en = S.enabled(model, state); fireOne(en[Math.floor(Math.random() * en.length)], "random"); });
+  $("resetBtn").addEventListener("click", () => { if (busy) return; state = S.initialState(model); refresh(); });
+  $("specBtn").addEventListener("click", () => { const s = $("spec"), e = $("editor"); s.hidden = !s.hidden; e.style.display = s.hidden ? "" : "none"; });
+  // the three lower panes fold away to give the mix more room; the choice is remembered per viewer
+  document.querySelectorAll(".foldable").forEach(box => {
+    const key = "schaltwerk.fold." + box.dataset.fold;
+    let folded = false;
+    try { folded = localStorage.getItem(key) === "1"; } catch (e) { /* storage may be unavailable; stay open */ }
+    box.classList.toggle("folded", folded);
+    box.querySelector(".fold").addEventListener("click", () => {
+      const now = !box.classList.contains("folded");
+      box.classList.toggle("folded", now);
+      try { localStorage.setItem(key, now ? "1" : "0"); } catch (e) { /* ignore */ }
+    });
+  });
+  let timer = null;
+  $("editor").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(parse, 150); });
+  new ResizeObserver(() => { if (model && !busy) view.render(model, state); }).observe($("stage"));
+
+  function load(name) {
+    fetch(`examples/${name}.schalt`).then(r => { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .catch(() => DEFAULT_SRC)
+      .then(src => { $("editor").value = src; parse(); });
+  }
+  $("exampleSel").addEventListener("change", e => load(e.target.value));
+  const want = params.get("model");
+  if (want) { const n = want.replace(/\.schalt$/, ""); const opt = [...$("exampleSel").options].find(o => o.value === n); if (opt) $("exampleSel").value = n; load(n); }
+  else load("kinase");
+})();
+</script>
+</body>
+</html>

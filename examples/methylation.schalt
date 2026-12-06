@@ -1,0 +1,71 @@
+# methylation — rung 1's move with a different group, and an eraser that is not one
+#
+# NOT A NEW RUNG. Every rule here uses features that have existed since rung 1 and
+# rung 9. The example exists because of what it proves and what it refuses.
+#
+# WHAT IT PROVES. `kinase` hands a phosphate from ATP to a tyrosine. Here a
+# methyltransferase hands a METHYL from S-adenosylmethionine to the 5-carbon of a
+# cytosine. Same four parts: an enzyme the rule needs and does not change, a donor
+# carrying a group, an acceptor with a bare site, and one declared line. Nothing in
+# the core was told about phosphates — conservation is keyed on the group's own
+# label — and until this file **every group in the corpus was a P**. So this is the
+# first example that tests the law rather than restating it. The tool computes the
+# same two things it computed in rung 1: DNMT3A is CONTEXT (a catalyst), and the M
+# on SAM.methyl LEAVES while the M on cytosine.C5 ARRIVES — one disc, moving.
+# SAM with its methyl gone is SAH. The language does not rename it; you can read it,
+# exactly as ATP with a bare gamma is ADP.
+#
+# WHAT IT REFUSES, AND THIS IS THE REASON THE FILE IS HERE. A phosphate comes off
+# the way it went on: `jak2-off` strips a phosphotyrosine by handing the P to water,
+# and the tool computes an identical role for the enzyme that adds one and the one
+# that removes it. Try the same for a methyl and the validator stops you.
+#
+#   rule oxidise : TET + cytosine(C5=M) -> TET + cytosine(C5=hm)
+#   → rule `oxidise` loses a M (1 leave, 0 arrive) — a group must go somewhere
+#
+# That error is correct and it is not a nuisance. TET enzymes do not take the methyl
+# off; they OXIDISE it in place — to hydroxymethyl, then formyl, then carboxyl — and
+# the carbon never leaves until the whole base does. **Schaltwerk has no way to say
+# that a group was modified rather than moved.** Conservation is over labels, so a
+# methyl becoming a hydroxymethyl reads as one group vanishing and another appearing
+# from nothing. The gap is real and it stays visible.
+#
+# SO THE ONLY ERASURE THIS LANGUAGE CAN WRITE IS DEMOLITION — and that is what the
+# cell does. `excise` destroys the methylated cytosine and sends its methyl to water
+# (rung 9's law: a destroyed agent's groups must go somewhere), and `repair` builds a
+# fresh one, born bare, because an agent is born bare. The mark is gone and the
+# sequence is back. Count the methyls at every step: they never change.
+#
+# TWO HONEST ABBREVIATIONS, DECLARED. `excise` compresses the three TET oxidations
+# above into one step, because the language cannot write them — in a cell the
+# glycosylase acts on the oxidised base, not on 5-methylcytosine. And `POLB` stands
+# for the whole downstream repair chain (AP endonuclease, polymerase, ligase) rather
+# than one protein. Both are stated here because the picture will not say so.
+#
+# WHAT IS MISSING AND CANNOT BE ADDED HERE. The property that makes this mark worth a
+# word is that it SURVIVES THE CELL DIVIDING — a methylated CpG is copied to the new
+# strand, which is how one genome runs two programmes. Schaltwerk has no replication
+# and, by its own rule, no base pairing (`transcription` declares the four read_ rules
+# and a test checks them against Strangschrift). There is no second strand here and no
+# position to copy to. **The one thing methylation is for is the one thing its natural
+# home cannot represent**, and no amount of rule-writing fixes it.
+#
+# Order of play: with one DNMT3A, two SAM and three cytosines, `methylate` has
+# 1 x 2 x 3 = 6 firings. Fire one and there are 2. Fire another and there are NONE —
+# both SAM are spent and a cytosine is still bare, because the donor ran out, not the
+# acceptor. `excise` matches only a cytosine that carries a mark, so it starts at 0,
+# rises to 4 (two marked bases x two water) and falls as the marks are cut out.
+# The methyl census reads 2 at every step of all of it.
+
+agent DNMT3A
+agent TDG
+agent POLB
+agent SAM : methyl{M, -}
+agent cytosine : C5{-, M}
+agent water : m{-, M}
+
+rule methylate : DNMT3A + SAM(methyl=M) + cytosine(C5=-) -> DNMT3A + SAM(methyl=-) + cytosine(C5=M)
+rule excise    : TDG + cytosine(C5=M) + water(m=-) -> TDG + -cytosine + water(m=M)
+rule repair    : POLB -> POLB + cytosine
+
+mix : DNMT3A * 1, TDG * 1, POLB * 1, SAM * 2, cytosine * 3, water * 2

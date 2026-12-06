@@ -1,0 +1,58 @@
+# JAK2's brake, and EPO as the gate — the switch that polycythemia vera breaks (rung 3)
+#
+# Rung 2 left the receptor dimer "always on": pair two receptors and the kinases went
+# to work. Real JAK2 does not. It carries its own brake — JH2, a pseudokinase domain
+# that looks like a kinase and acts as a restraint on JH1, the real one. A docked JAK2
+# sits braked until the hormone arrives. EPO bridges the two receptor chains (it has
+# two faces, and grips one chain with each), that reorients the pair, and the kinases
+# come off the brake. Only an OPEN kinase can phosphorylate its neighbour.
+#
+# So the healthy pathway is a chain of gates: dock, pair, EPO bridges, brakes release,
+# and then — only then — the gamma phosphate crosses to the partner's Y1007. Take EPO
+# out of the mix and the complex assembles, sits there, and nothing fires. That is the
+# whole point of a brake.
+#
+# New in this rung: nothing in the language had to change for the brake — `jh2` is a
+# plain state site (teal; no `-`, so nothing is conserved, it just flips). What the
+# EXAMPLE forced is one word: `epo=bound`. "My receptor has EPO on it" is a claim about
+# a bond without caring which face of EPO it is; `bound` says bound-to-something.
+#
+# And the mutation. Residue 617 is here as a site, `res617{V, F}`: valine in the gene
+# you were born with, phenylalanine in the PV clone. One rule in this file needs it —
+# the last one, named for the mutation. It says: a JAK2 with F at 617 comes off its
+# brake with NOTHING ELSE PRESENT. No EPO, no receptor, no partner. That is what
+# "constitutively active" means, written as a rule whose left side is one molecule.
+# In this file every JAK2 is V, so that rule never matches — scroll the enabled list
+# and it is not there. Change one letter in the mix (V → F) and watch what is enabled
+# at step 0. The sibling example `jak2-v617f` is exactly that edit.
+#
+# What this does NOT claim: that EPO's two faces are equivalent (they bind with very
+# different affinities — here `bridge` lists both ways round and you pick); that the
+# brake is only in cis (recent structures say the two JH2 domains also pair, and that
+# V617F stabilises that pairing — the rule above is silent on which); that anything
+# happens downstream (STAT5 is the next thing a phosphorylated Y1007 does — a later
+# rung). Agents are drawn in declaration order, left to right.
+
+agent JAK2 : rec[EpoR.jak], Y1007{-, P}, jh2{braked, open}, res617{V, F}
+agent EpoR : jak[JAK2.rec], dim[EpoR.dim], epo[EPO.a, EPO.b]
+agent EPO  : a[EpoR.epo], b[EpoR.epo]
+agent ATP  : alpha{P}, beta{P}, gamma{P, -}
+
+rule dock      : JAK2(rec=-) + EpoR(jak=-)  ->  JAK2(rec=1) + EpoR(jak=1)
+rule pair      : EpoR(dim=-) + EpoR(dim=-)  ->  EpoR(dim=1) + EpoR(dim=1)
+rule bridge    : EPO(a=-, b=-) + EpoR(epo=-, dim=1) + EpoR(dim=1, epo=-)
+             ->  EPO(a=2, b=3) + EpoR(epo=2, dim=1) + EpoR(dim=1, epo=3)
+rule release   : JAK2(rec=1, jh2=braked) + EpoR(jak=1, epo=bound)
+             ->  JAK2(rec=1, jh2=open)   + EpoR(jak=1, epo=bound)
+rule transphos : JAK2(rec=1, Y1007=-) + EpoR(jak=1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3, jh2=open) + ATP(gamma=P)
+             ->  JAK2(rec=1, Y1007=P) + EpoR(jak=1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3, jh2=open) + ATP(gamma=-)
+
+# the mutation, as a rule: F at 617 and the brake lets go on its own
+rule V617F     : JAK2(res617=F, jh2=braked)  ->  JAK2(res617=F, jh2=open)
+
+
+# the switch, as five answers (rung 10s): what holds it off, what turns it on, what it does,
+# which rule is the fault and what it breaks. `off` is not in this file — jak2-off has it — and
+# the tool says so rather than letting the question disappear.
+switch brake : holds JAK2.jh2=braked, on release, does transphos, fault V617F breaks holds
+mix : JAK2(res617=V) * 2, EpoR * 2, EPO * 1, ATP * 2

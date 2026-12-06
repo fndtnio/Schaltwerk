@@ -1,0 +1,42 @@
+# the EPO receptor — two kinases that can only reach each other through bonds (rung 2)
+#
+# Rung 1 let any kinase phosphorylate any substrate in the mix. Real signalling is
+# not like that: WHO is next to WHOM decides everything. The erythropoietin receptor
+# (EpoR) is the case the book cares about, because JAK2 — the kinase mutated in
+# polycythemia vera — lives on it. Each receptor chain carries one JAK2, docked on
+# its cytoplasmic tail. Two receptor chains pair up. Only then can the JAK2 on one
+# chain reach across and phosphorylate the JAK2 on the other — on tyrosine 1007, in
+# the activation loop of its kinase domain. That cross-phosphorylation is the switch:
+# each JAK2 is turned on by its neighbour, never by itself.
+#
+# What this rung adds: a site can hold a BOND. Declared with square brackets, a link
+# site names which sites it may bind — from both ends, a lock and a key:
+#   • JAK2.rec  may bind EpoR.jak      (the kinase docks on the receptor tail)
+#   • EpoR.dim  may bind EpoR.dim      (two receptor chains pair)
+# In a rule, the same number on two sites means the same bond: `rec=1 … jak=1`.
+# A bare site is `-`. The left side of a rule can REQUIRE bonds, and the match
+# reaches through them — `transphos` below is a pattern four bonds long: a JAK2, the
+# receptor it sits on, the receptor that one is paired with, and the JAK2 on THAT.
+#
+# Play it and notice the order of things. At the start there are two JAK2, two
+# receptors and ATP in the mix — and `transphos` is NOT enabled. Nothing is next to
+# anything. Dock both kinases, pair the receptors, and only then can one JAK2 take
+# the gamma phosphate off an ATP and put it on its partner's Y1007. The agents the
+# rule needs but does not change — the receptors, the kinase doing the work — are
+# listed as CONTEXT (computed): the geometry the event requires.
+#
+# What this rung does NOT yet say, on purpose: nothing here waits for EPO. The
+# receptors pair whenever they meet, and a docked JAK2 is free to act. Real JAK2
+# carries its own brake (the JH2 pseudokinase), EPO is what releases it, and V617F
+# is a brake that no longer holds — that is the next rung, and it is the point.
+
+agent JAK2 : rec[EpoR.jak], Y1007{-, P}
+agent EpoR : jak[JAK2.rec], dim[EpoR.dim]
+agent ATP  : alpha{P}, beta{P}, gamma{P, -}
+
+rule dock      : JAK2(rec=-) + EpoR(jak=-)  ->  JAK2(rec=1) + EpoR(jak=1)
+rule pair      : EpoR(dim=-) + EpoR(dim=-)  ->  EpoR(dim=1) + EpoR(dim=1)
+rule transphos : JAK2(rec=1, Y1007=-) + EpoR(jak=1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3) + ATP(gamma=P)
+             ->  JAK2(rec=1, Y1007=P) + EpoR(jak=1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3) + ATP(gamma=-)
+
+mix : JAK2 * 2, EpoR * 2, ATP * 2

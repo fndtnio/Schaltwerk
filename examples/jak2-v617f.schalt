@@ -1,0 +1,42 @@
+# JAK2 V617F — the same rulebook, one letter changed, no hormone (rung 3, the disease)
+#
+# This file is `jak2-brake` with ONE edit, in the last line: the two JAK2 are F at 617
+# instead of V, and EPO is gone from the mix. Every agent and every rule is identical —
+# diff the two files and the mix line is the only change. That is the claim: polycythemia
+# vera is not a new mechanism, it is the old mechanism with the brake rule missing its
+# precondition.
+#
+# Look at the enabled list at step 0. Rung 2 and the healthy file open with dock and
+# pair only. Here `V617F` is enabled for both kinases before anything has docked,
+# because its left side is one molecule and needs nothing. Fire it, dock, dock, pair —
+# and `transphos` opens with no EPO anywhere. The kidney can turn the hormone down to
+# nothing, and it does: PV patients run LOW EPO with HIGH red cell mass, because the
+# feedback loop is intact and the plant ignores it. This is the molecular end of that
+# sentence; the loop itself is a Strombild model.
+#
+# Try the heterozygote, which is how most PV clones start: make one JAK2 V and one F.
+# The F kinase self-releases and phosphorylates the V one; the V one, still braked,
+# cannot return the favour without EPO. Read what that does and does not say before
+# believing it — the rulebook is small on purpose.
+
+agent JAK2 : rec[EpoR.jak], Y1007{-, P}, jh2{braked, open}, res617{V, F}
+agent EpoR : jak[JAK2.rec], dim[EpoR.dim], epo[EPO.a, EPO.b]
+agent EPO  : a[EpoR.epo], b[EpoR.epo]
+agent ATP  : alpha{P}, beta{P}, gamma{P, -}
+
+rule dock      : JAK2(rec=-) + EpoR(jak=-)  ->  JAK2(rec=1) + EpoR(jak=1)
+rule pair      : EpoR(dim=-) + EpoR(dim=-)  ->  EpoR(dim=1) + EpoR(dim=1)
+rule bridge    : EPO(a=-, b=-) + EpoR(epo=-, dim=1) + EpoR(dim=1, epo=-)
+             ->  EPO(a=2, b=3) + EpoR(epo=2, dim=1) + EpoR(dim=1, epo=3)
+rule release   : JAK2(rec=1, jh2=braked) + EpoR(jak=1, epo=bound)
+             ->  JAK2(rec=1, jh2=open)   + EpoR(jak=1, epo=bound)
+rule transphos : JAK2(rec=1, Y1007=-) + EpoR(jak=1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3, jh2=open) + ATP(gamma=P)
+             ->  JAK2(rec=1, Y1007=P) + EpoR(jak=1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3, jh2=open) + ATP(gamma=-)
+
+# the mutation, as a rule: F at 617 and the brake lets go on its own
+rule V617F     : JAK2(res617=F, jh2=braked)  ->  JAK2(res617=F, jh2=open)
+
+
+# the same switch line as the healthy file — the rulebook is identical, only the mix differs
+switch brake : holds JAK2.jh2=braked, on release, does transphos, fault V617F breaks holds
+mix : JAK2(res617=F) * 2, EpoR * 2, ATP * 2

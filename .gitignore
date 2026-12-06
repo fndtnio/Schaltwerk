@@ -1,0 +1,59 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+Icon?
+
+# Windows
+Thumbs.db
+desktop.ini
+
+# Editor / OS cruft
+*.swp
+*.swo
+*~
+.idea/
+.vscode/
+*.sublime-*
+
+# Node (only if tooling is ever added; there are no deps today)
+node_modules/
+npm-debug.log*
+yarn-error.log*
+package-lock.json.bak
+.npm/
+
+# Build / coverage output (none today; here so it never lands by accident)
+dist/
+build/
+coverage/
+.nyc_output/
+.cache/
+
+# Python bytecode (serve.sh runs python3 -m http.server)
+__pycache__/
+*.py[cod]
+
+# Secrets — nothing in this repo needs them; this is a tripwire, not a habit
+.env
+.env.*
+*.pem
+*.key
+*.p12
+
+# Local agent/tool config, which can carry machine-specific paths and permissions
+.claude/
+.aider*
+
+# Scratch, drafts and backups
+private/
+scratch/
+tmp/
+*.tmp
+*.bak
+*.orig
+*.rej
+*.log
+
+# Org-mode notes (kept out of the public repo)
+*.org

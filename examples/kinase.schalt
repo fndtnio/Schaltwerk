@@ -1,0 +1,37 @@
+# a kinase phosphorylates a substrate — the first rung (one event, drawn)
+#
+# This is the smallest thing worth looking at: a phosphate group handed from
+# ATP to a tyrosine on another protein, by a kinase. Nearly every signal in a
+# cell is some chain of this one move — JAK2 does it to STAT5, to itself, and
+# (in polycythemia vera) does it when it should not. Before any of that, here is
+# the move alone.
+#
+# Three AGENTS. Each has SITES, and a site has a STATE:
+#   • kinase    — no sites yet. In this rung it is only a presence: the rule
+#                 needs it there, and leaves it unchanged. The tool notices that
+#                 and calls it what it is — a CATALYST (computed, not declared).
+#   • substrate — one tyrosine, Y, bare (-) or carrying a phosphate (P).
+#   • ATP       — three phosphates, alpha, beta, gamma. Only the gamma one can
+#                 leave: it is the site that lists `-`. ATP with its gamma site
+#                 bare is ADP — the language does not rename it; you can read it.
+#
+# One RULE, DECLARED. Left of the arrow: who must meet, in what state. Right:
+# what they become. Only states change — the same three agents stand on both
+# sides. From that line the tool COMPUTES what the prose had to say in words:
+#   • the P on ATP.gamma LEAVES and a P on substrate.Y ARRIVES — a transfer. The
+#     picture draws exactly that: one disc, moving.
+#   • groups are conserved. Delete `ATP(gamma=P)` from the left and the validator
+#     refuses: a phosphate from nothing is an error, not a drawing.
+#
+# No rates. Below the rule, `mix` is the starting population; the game is: which
+# firings are ENABLED now? With one kinase, three ATP and two substrates there are
+# 1 × 3 × 2 = 6. Fire one and there are 2. Fire another and there are none — both
+# tyrosines are full, one ATP is left. Count the P discs at every step: three.
+
+agent kinase
+agent substrate : Y{-, P}
+agent ATP : alpha{P}, beta{P}, gamma{P, -}
+
+rule phosphorylate : kinase + ATP(gamma=P) + substrate(Y=-) -> kinase + ATP(gamma=-) + substrate(Y=P)
+
+mix : kinase * 1, ATP * 3, substrate * 2

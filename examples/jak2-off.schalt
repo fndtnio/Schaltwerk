@@ -1,0 +1,87 @@
+# the off switch — a phosphatase, and a site that is both a group and a grip (rung 5)
+#
+# Every signal that can be turned on must be turned off, or it is not a signal. For the
+# EPO receptor the off switch is SHP-1, a tyrosine PHOSPHATASE: the enzyme that does the
+# kinase's move backwards, taking a phosphate off. It is recruited the same way STAT5
+# was — the active JAK2 writes a phosphate on the receptor tail (Y429 this time), SHP-1
+# reads it with an SH2 domain and docks — and then, held next to the kinase, it strips
+# the phosphate from JAK2's Y1007. The kinase that made the address is switched off by
+# what docks at the address. That is negative feedback, one molecule wide.
+#
+# Where does a stripped phosphate go? To water. A kinase moves the gamma phosphate from
+# ATP to a tyrosine; a phosphatase moves it from the tyrosine to a water molecule, and
+# the result is inorganic phosphate (Pi). So `water` is an agent here with a site that
+# can take a P — and the census still counts every phosphate, start to finish.
+#
+# New in the language — the DUAL SITE. Rung 4 drew the receptor tail as `Y343` (the
+# phosphate) plus `tail` (where the SH2 grips), tied by a rule. With two gripped
+# tyrosines on one tail that trick would need four sites, and a workaround done twice is
+# a pattern the language should own. So a site may now be both: `Y343{-, P}[STAT5.sh2]`
+# — a group that can be gripped. In a rule, `Y343=P:1` reads "phosphorylated, and
+# gripped as bond 1"; `Y343=P:-` is "phosphorylated, free". And one law comes with it,
+# CHECKED by the validator: NO GROUP, NO GRIP. Try writing a rule that strips Y343 while
+# STAT5 holds it and leaves the bond — the validator refuses. An SH2 domain grips the
+# phosphate itself; take the phosphate away in a rule and you must say the grip breaks.
+# (Here SHP-1 only strips a FREE tyrosine, `Y343=P:-` — a bound phosphotyrosine is
+# shielded by what grips it, which is also true.)
+#
+# Play it after the rung-4 pathway (sixteen events to the STAT5 pair): `tail429`,
+# `recruit_shp`, then `off` and `off_across` — SHP-1 docked on one chain reaches the
+# kinase on that chain and the one on the chain paired with it, and both lose their
+# Y1007 phosphate. The tail can no longer be rewritten; `clear343` erases the STAT5
+# address. The signal is over, and the pair that already formed is the record that it
+# happened. Twenty-one events, six ATP, three waters.
+#
+# What this does NOT claim: that SHP-1 is the only off switch (SOCS proteins and CIS
+# are others — later rungs if an example needs them); that the two kinases cannot
+# re-phosphorylate each other while ATP lasts — they can, and the game will show you the
+# tug of war if you give it more ATP; and nothing about a receptor that has lost Y429.
+# That last one is a real disease: a stop codon before Y429 truncates the tail (primary
+# familial polycythemia), SHP-1 has nowhere to dock, and the signal does not stop. It is
+# a SEQUENCE fact, and the honest way to write it is to generate the receptor from the
+# gene — Strangschrift's job, a later join, not a hand edit here.
+
+agent JAK2  : rec[EpoR.jak], Y1007{-, P}, jh2{braked, open}, res617{V, F}
+agent EpoR  : jak[JAK2.rec], dim[EpoR.dim], epo[EPO.a, EPO.b], Y343{-, P}[STAT5.sh2], Y429{-, P}[SHP1.sh2]
+agent STAT5 : sh2[EpoR.Y343], Y694{-, P}, dim[STAT5.dim]
+agent SHP1  : sh2[EpoR.Y429]
+agent EPO   : a[EpoR.epo], b[EpoR.epo]
+agent ATP   : alpha{P}, beta{P}, gamma{P, -}
+agent water : p{-, P}                      # water with a phosphate on it is inorganic phosphate, Pi
+
+# rungs 2–3: assemble, gate, release, activate the kinases
+rule dock      : JAK2(rec=-) + EpoR(jak=-)  ->  JAK2(rec=1) + EpoR(jak=1)
+rule pair      : EpoR(dim=-) + EpoR(dim=-)  ->  EpoR(dim=1) + EpoR(dim=1)
+rule bridge    : EPO(a=-, b=-) + EpoR(epo=-, dim=1) + EpoR(dim=1, epo=-)
+             ->  EPO(a=2, b=3) + EpoR(epo=2, dim=1) + EpoR(dim=1, epo=3)
+rule release   : JAK2(rec=1, jh2=braked) + EpoR(jak=1, epo=bound)
+             ->  JAK2(rec=1, jh2=open)   + EpoR(jak=1, epo=bound)
+rule transphos : JAK2(rec=1, Y1007=-) + EpoR(jak=1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3, jh2=open) + ATP(gamma=P)
+             ->  JAK2(rec=1, Y1007=P) + EpoR(jak=1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3, jh2=open) + ATP(gamma=-)
+rule V617F     : JAK2(res617=F, jh2=braked)  ->  JAK2(res617=F, jh2=open)
+
+# rung 4, on dual sites: write the STAT5 address, read it, activate the reader, let go, pair
+rule tail      : JAK2(rec=1, Y1007=P) + EpoR(jak=1, Y343=-) + ATP(gamma=P)
+             ->  JAK2(rec=1, Y1007=P) + EpoR(jak=1, Y343=P) + ATP(gamma=-)
+rule recruit   : STAT5(sh2=-, Y694=-) + EpoR(Y343=P:-)  ->  STAT5(sh2=1, Y694=-) + EpoR(Y343=P:1)
+rule activate  : JAK2(rec=1, Y1007=P) + EpoR(jak=1, Y343=P:2) + STAT5(sh2=2, Y694=-) + ATP(gamma=P)
+             ->  JAK2(rec=1, Y1007=P) + EpoR(jak=1, Y343=P:2) + STAT5(sh2=2, Y694=P) + ATP(gamma=-)
+rule leave     : STAT5(sh2=1, Y694=P) + EpoR(Y343=P:1)  ->  STAT5(sh2=-, Y694=P) + EpoR(Y343=P:-)
+rule dimerise  : STAT5(sh2=-, Y694=P, dim=-) + STAT5(sh2=-, Y694=P, dim=-)
+             ->  STAT5(sh2=-, Y694=P, dim=1) + STAT5(sh2=-, Y694=P, dim=1)
+
+# rung 5: write the off switch's address, read it, strip the kinase, erase the addresses
+rule tail429     : JAK2(rec=1, Y1007=P) + EpoR(jak=1, Y429=-) + ATP(gamma=P)
+               ->  JAK2(rec=1, Y1007=P) + EpoR(jak=1, Y429=P) + ATP(gamma=-)
+rule recruit_shp : SHP1(sh2=-) + EpoR(Y429=P:-)  ->  SHP1(sh2=1) + EpoR(Y429=P:1)
+rule off         : SHP1(sh2=1) + EpoR(Y429=P:1, jak=2) + JAK2(rec=2, Y1007=P) + water(p=-)
+               ->  SHP1(sh2=1) + EpoR(Y429=P:1, jak=2) + JAK2(rec=2, Y1007=-) + water(p=P)
+rule off_across  : SHP1(sh2=1) + EpoR(Y429=P:1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3, Y1007=P) + water(p=-)
+               ->  SHP1(sh2=1) + EpoR(Y429=P:1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3, Y1007=-) + water(p=P)
+rule clear343    : SHP1(sh2=1) + EpoR(Y429=P:1, Y343=P:-) + water(p=-)
+               ->  SHP1(sh2=1) + EpoR(Y429=P:1, Y343=-)   + water(p=P)
+
+
+# the whole switch (rung 10s): all five answered in one file — off is SHP-1 stripping Y1007
+switch brake : holds JAK2.jh2=braked, on release, off off, does transphos, fault V617F breaks holds
+mix : JAK2(res617=V) * 2, EpoR * 2, STAT5 * 2, SHP1 * 1, EPO * 1, ATP * 6, water * 3

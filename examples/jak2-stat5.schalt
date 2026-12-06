@@ -1,0 +1,60 @@
+# downstream — the phosphate is a docking site, and STAT5 reads it (rung 4)
+#
+# Rung 3 ended with a phosphate on JAK2's Y1007: the kinase is now ACTIVE. So what?
+# This is the "so what". An active JAK2 phosphorylates tyrosines on the tail of the
+# receptor it sits on (Y343 is the main one for STAT5). That phosphate is not energy and
+# not a switch — it is an ADDRESS. STAT5 has an SH2 domain, a module whose only job is
+# to grip a phosphorylated tyrosine, and it docks there. Held on the tail next to the
+# kinase, STAT5 is itself phosphorylated (on Y694). Phosphorylated STAT5 lets go, pairs
+# with another, and the pair is a transcription factor — which is where this tool hands
+# over to Strangschrift (a `factor` that recognizes a motif in a promoter).
+#
+# The grammar of signalling is in these five rules: a kinase writes a phosphate, an SH2
+# domain reads it, and the reader is the next writer's substrate. Count the gamma
+# phosphates: five ATP in the mix, and getting one STAT5 pair costs exactly five —
+# two for the kinases, one for the tail, two for the STATs. Not one to spare.
+#
+# New in this rung: a rule may BREAK a bond. `leave` has `sh2=1 … tail=1` on the left
+# and `sh2=- … tail=-` on the right; the validator insists both ends are let go. The
+# tool draws the bond shrinking back along its arc. Everything else was already here.
+#
+# One honesty note on the drawing. An SH2 domain grips the phosphotyrosine itself; the
+# language has no site that is both a state and a bond, so here Y343 carries the P and
+# `tail` is where the SH2 grips, and `recruit` ties them: grip only when Y343 is P. The
+# STAT5 pair is likewise two reciprocal SH2–phosphotyrosine grips drawn as one `dim`
+# bond. Both are simplifications you can see; neither is a hidden guess.
+#
+# Order of play, if you want the healthy pathway end to end: dock, dock, pair, bridge,
+# release, release, transphos, transphos, tail, recruit, activate, leave, recruit,
+# activate, leave, dimerise. Sixteen events. Or press step and let the game wander —
+# it cannot cheat, it can only take longer. Swap V→F in the mix and delete EPO: the
+# pair forms anyway. That is polycythemia vera, one rung further down.
+
+agent JAK2  : rec[EpoR.jak], Y1007{-, P}, jh2{braked, open}, res617{V, F}
+agent EpoR  : jak[JAK2.rec], dim[EpoR.dim], epo[EPO.a, EPO.b], Y343{-, P}, tail[STAT5.sh2]
+agent STAT5 : sh2[EpoR.tail], Y694{-, P}, dim[STAT5.dim]
+agent EPO   : a[EpoR.epo], b[EpoR.epo]
+agent ATP   : alpha{P}, beta{P}, gamma{P, -}
+
+# rung 2 + 3: assemble, gate, release, activate the kinases
+rule dock      : JAK2(rec=-) + EpoR(jak=-)  ->  JAK2(rec=1) + EpoR(jak=1)
+rule pair      : EpoR(dim=-) + EpoR(dim=-)  ->  EpoR(dim=1) + EpoR(dim=1)
+rule bridge    : EPO(a=-, b=-) + EpoR(epo=-, dim=1) + EpoR(dim=1, epo=-)
+             ->  EPO(a=2, b=3) + EpoR(epo=2, dim=1) + EpoR(dim=1, epo=3)
+rule release   : JAK2(rec=1, jh2=braked) + EpoR(jak=1, epo=bound)
+             ->  JAK2(rec=1, jh2=open)   + EpoR(jak=1, epo=bound)
+rule transphos : JAK2(rec=1, Y1007=-) + EpoR(jak=1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3, jh2=open) + ATP(gamma=P)
+             ->  JAK2(rec=1, Y1007=P) + EpoR(jak=1, dim=2) + EpoR(dim=2, jak=3) + JAK2(rec=3, jh2=open) + ATP(gamma=-)
+rule V617F     : JAK2(res617=F, jh2=braked)  ->  JAK2(res617=F, jh2=open)
+
+# rung 4: write the address, read it, phosphorylate the reader, let go, pair
+rule tail      : JAK2(rec=1, Y1007=P) + EpoR(jak=1, Y343=-) + ATP(gamma=P)
+             ->  JAK2(rec=1, Y1007=P) + EpoR(jak=1, Y343=P) + ATP(gamma=-)
+rule recruit   : STAT5(sh2=-, Y694=-) + EpoR(Y343=P, tail=-)  ->  STAT5(sh2=1, Y694=-) + EpoR(Y343=P, tail=1)
+rule activate  : JAK2(rec=1, Y1007=P) + EpoR(jak=1, tail=2) + STAT5(sh2=2, Y694=-) + ATP(gamma=P)
+             ->  JAK2(rec=1, Y1007=P) + EpoR(jak=1, tail=2) + STAT5(sh2=2, Y694=P) + ATP(gamma=-)
+rule leave     : STAT5(sh2=1, Y694=P) + EpoR(tail=1)  ->  STAT5(sh2=-, Y694=P) + EpoR(tail=-)
+rule dimerise  : STAT5(sh2=-, Y694=P, dim=-) + STAT5(sh2=-, Y694=P, dim=-)
+             ->  STAT5(sh2=-, Y694=P, dim=1) + STAT5(sh2=-, Y694=P, dim=1)
+
+mix : JAK2(res617=V) * 2, EpoR * 2, STAT5 * 2, EPO * 1, ATP * 5
